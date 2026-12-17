@@ -42,7 +42,7 @@ the run going.
 ## 2. Run it on the GPU VM
 
 ```bash
-git clone https://github.com/<you>/afri-fastslow.git && cd afri-fastslow
+git clone https://github.com/sudouserx/afri-fastslow.git && cd afri-fastslow
 bash scripts/setup.sh          # venv + vLLM + GPU check + tests (~5 min)
 tmux new -s exp                # so the run survives an SSH disconnect
 bash scripts/run_all.sh        # smoke test -> full run -> analysis -> results-qwen3-8b.tgz
