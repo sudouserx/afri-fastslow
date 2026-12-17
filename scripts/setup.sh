@@ -12,7 +12,7 @@ if ! command -v uv >/dev/null 2>&1; then
     || python3 -m pip install --user -q --break-system-packages uv 2>/dev/null \
     || curl -LsSf https://astral.sh/uv/install.sh | sh
 fi
-uv venv --python 3.12 .venv
+[ -x .venv/bin/python ] || uv venv --python 3.12 .venv   # re-runs keep the existing venv
 # shellcheck disable=SC1091
 source .venv/bin/activate
 # Latest vLLM is built for CUDA 13 (NVIDIA driver r580+). Older drivers get a CUDA 12 build.
@@ -25,7 +25,24 @@ else
   VLLM_SPEC="vllm==0.11.0"   # torch 2.8 / CUDA 12.8 wheels
   echo "Driver supports CUDA $CUDA_MAJOR.x -> installing $VLLM_SPEC"
 fi
-uv pip install "$VLLM_SPEC" -r requirements.txt
+
+# Some cloud VMs have slow or flaky links to PyPI. Fail fast on a stalled download and retry:
+# uv keeps every wheel it already finished in its cache, so each retry only fetches what's missing.
+export UV_HTTP_TIMEOUT=${UV_HTTP_TIMEOUT:-120}       # seconds per stalled request (uv default: 30, but retries pile up)
+export UV_HTTP_RETRIES=${UV_HTTP_RETRIES:-8}
+export UV_CONCURRENT_DOWNLOADS=${UV_CONCURRENT_DOWNLOADS:-4}  # fewer parallel streams = fewer stalls
+installed=0
+for attempt in 1 2 3 4; do
+  echo ">>> Installing $VLLM_SPEC + requirements (attempt $attempt/4)"
+  if uv pip install "$VLLM_SPEC" -r requirements.txt; then installed=1; break; fi
+  echo ">>> Download failed; retrying in 15 s (finished wheels are cached)"
+  sleep 15
+done
+if [ "$installed" = 0 ]; then
+  echo ">>> uv kept failing; falling back to pip with its own retries"
+  python -m ensurepip -q 2>/dev/null || true
+  python -m pip install --retries 10 --timeout 60 "$VLLM_SPEC" -r requirements.txt
+fi
 
 python - <<'PY'
 import torch, vllm
