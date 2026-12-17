@@ -1,0 +1,7 @@
+# GPU machine (Linux + NVIDIA driver). vLLM brings a matching torch + transformers.
+# vllm is installed by scripts/setup.sh, which picks a build matching the driver's CUDA.
+datasets>=2.19
+numpy
+pandas
+matplotlib
+pytest
