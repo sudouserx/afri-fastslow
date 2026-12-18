@@ -1,0 +1,9 @@
+# Generation environment (GPU). vLLM is installed by scripts/setup_gpu.sh to match the CUDA driver.
+transformers>=4.56
+datasets>=3.0
+huggingface_hub>=0.34
+sentencepiece
+sacrebleu>=2.4
+pyyaml
+pandas
+numpy

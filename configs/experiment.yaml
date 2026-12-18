@@ -1,0 +1,237 @@
+# Full experiment: every generation, probe and translation used in the paper.
+#
+# Jobs run on GPUs through `python -m fastslow session`. A job runs one model (or
+# NLLB) on one device group; `needs` orders jobs whose inputs depend on earlier
+# outputs. Tiers group jobs by importance: tier 1 holds the confirmatory tests,
+# tiers 2-4 the model comparison, size sweep and extensions. Within the
+# scheduler, lower tiers start first. `est_hours` are single-GPU estimates used
+# only for scheduling with --max-hours.
+
+name: afri-fastslow
+seed: 20261220
+results_dir: results/main
+models_file: models.yaml
+
+dataset:
+  name: masakhane/afrimgsm
+  split: test
+
+language_groups:
+  core: [amh, orm, hau, swa, yor]
+  refs: [eng, fra]
+  african_all: [amh, ewe, hau, ibo, kin, lin, lug, orm, sna, sot, swa, twi, vai, wol, xho, yor, zul]
+  african_extra: [ewe, ibo, kin, lin, lug, sna, sot, twi, vai, wol, xho, zul]
+  all: ["@african_all", "@refs"]
+
+decoding:
+  off_max_tokens: 2048        # thinking off: whole response
+  answer_max_tokens: 512      # thinking on: answer after the reasoning block
+  probe_max_tokens: 1024      # translation probe
+  chunk_size: 4000            # prompts per vLLM call (results are flushed after each)
+  forced_close: "\n</think>\n\n"
+  smoke_budget: 256
+  budgets:
+    full: 12288
+
+# Values computed from earlier outputs during the session and stored in results/derived/.
+derived:
+  budgets:
+    # B50: median length of the main model's complete English reasoning traces.
+    B50: {reference: qwen3-8b/native_full_ref, langs: [eng], percentile: 50, round_to: 64, min_rows: 20}
+  wrong_tag:
+    # Wrong-language tag: the language the model most often confuses the source with
+    # (forced-choice identification); a related language when identification is reliable.
+    source: qwen3-8b/lid
+    threshold: 0.8
+    fallback: {amh: tir, orm: som, hau: yor, swa: zul, yor: ibo}
+
+flores:
+  name: openlanguagedata/flores_plus
+  split: devtest
+  n: 250
+
+nllb:
+  model: facebook/nllb-200-3.3B
+  beams: 4
+  max_new_tokens: 512
+  batch_size: 16
+
+smoke:
+  limit: 3
+
+analysis:
+  main_model: qwen3-8b
+  pair: [qwen3.5-9b, sunflower-qwen3.5-9b]
+  budgets: [B50, full]
+  primary_budget: B50
+  pair_budget: B50
+  h1_langs: ["@core"]
+  h2_langs: [amh, orm, hau, yor]
+  h3_langs: ["@core"]
+  h4_langs: ["@core"]
+  report_langs: [eng, fra, amh, orm, hau, swa, yor, ewe, ibo, kin, lin, lug, sna, sot, twi, vai, wol, xho, zul]
+  sizes: {qwen3-1.7b: 1.7, qwen3-4b: 4, qwen3-8b: 8, qwen3-14b: 14, qwen3-32b: 32}
+  alpha: 0.05
+  sesoi: 0.05
+  lid_threshold: 0.5
+  n_boot: 10000
+
+jobs:
+  # ------------------------------------------------------------------ tier 1
+  - id: nllb
+    tier: 1
+    priority: 0
+    est_hours: 1.0
+    tasks:
+      - {name: forward, type: nllb_translate, direction: forward, langs: ["@african_all", fra]}
+      - {name: roundtrip, type: nllb_translate, direction: roundtrip, source: forward}
+
+  - id: q8_ref
+    tier: 1
+    priority: 0
+    model: qwen3-8b
+    est_hours: 1.4
+    tasks:
+      - {name: native_full_ref, type: generate, langs: ["@refs"], mode: budget, budget: full}
+      - {name: lid, type: lid_probe, langs: ["@all"], flores_langs: ["@core", eng]}
+      - {name: comprehension, type: comprehension_probe, langs: ["@african_all", fra]}
+
+  - id: q8_native
+    tier: 1
+    priority: 1
+    model: qwen3-8b
+    needs: [q8_ref]
+    est_hours: 5.5
+    tasks:
+      # Native questions: thinking off (4 samples, with log-probabilities for routing), greedy, B50, full.
+      - {name: native_off, type: generate, langs: ["@core", "@refs"], mode: "off", samples: 4, logprobs: true}
+      - {name: native_off_greedy, type: generate, langs: ["@core", "@refs"], mode: "off", greedy: true}
+      - {name: native_b50, type: generate, langs: ["@core", "@refs"], mode: budget, budget: B50}
+      - {name: native_full, type: generate, langs: ["@core"], mode: budget, budget: full}
+      # Language tags (H3): correct name, placebo sentence, wrong name.
+      - {name: tag_correct_off, type: generate, langs: ["@core"], condition: tag_correct, mode: "off", samples: 4}
+      - {name: tag_placebo_off, type: generate, langs: ["@core"], condition: tag_placebo, mode: "off", samples: 4}
+      - {name: tag_wrong_off, type: generate, langs: ["@core"], condition: tag_wrong, mode: "off", samples: 4}
+      - {name: tag_correct_b50, type: generate, langs: ["@core"], condition: tag_correct, mode: budget, budget: B50}
+      - {name: tag_placebo_b50, type: generate, langs: ["@core"], condition: tag_placebo, mode: budget, budget: B50}
+      - {name: tag_wrong_b50, type: generate, langs: ["@core"], condition: tag_wrong, mode: budget, budget: B50}
+      # Floors: what can be solved from the numbers alone, and from the words without their order.
+      - {name: numbers_off, type: generate, langs: ["@core", eng], condition: numbers, mode: "off", samples: 4}
+      - {name: shuffled_off, type: generate, langs: ["@core", eng], condition: shuffled, mode: "off", samples: 4}
+      - {name: numbers_b50, type: generate, langs: ["@core", eng], condition: numbers, mode: budget, budget: B50}
+      - {name: shuffled_b50, type: generate, langs: ["@core", eng], condition: shuffled, mode: budget, budget: B50}
+      # Orthography: Yoruba without tone marks, Hausa without hooked letters.
+      - {name: orthography_off, type: generate, langs: [yor, hau], condition: orthography, mode: "off", samples: 4}
+      - {name: orthography_b50, type: generate, langs: [yor, hau], condition: orthography, mode: budget, budget: B50}
+      - {name: orthography_full, type: generate, langs: [yor, hau], condition: orthography, mode: budget, budget: full}
+      # Prompt-format sensitivity (greedy, thinking off).
+      - {name: format_p1, type: generate, langs: ["@core", "@refs"], format: p1, mode: "off", greedy: true}
+      - {name: format_p2, type: generate, langs: ["@core", "@refs"], format: p2, mode: "off", greedy: true}
+
+  - id: q8_translated
+    tier: 1
+    priority: 2
+    model: qwen3-8b
+    needs: [q8_ref, nllb]
+    est_hours: 3.0
+    tasks:
+      - {name: nllb_off, type: generate, langs: ["@core"], condition: nllb, mode: "off", samples: 4}
+      - {name: nllb_b50, type: generate, langs: ["@core"], condition: nllb, mode: budget, budget: B50}
+      - {name: nllb_full, type: generate, langs: ["@core"], condition: nllb, mode: budget, budget: full}
+      - {name: selftrans_off, type: generate, langs: ["@core"], condition: selftrans, mode: "off", samples: 4}
+      - {name: selftrans_b50, type: generate, langs: ["@core"], condition: selftrans, mode: budget, budget: B50}
+
+  # ------------------------------------------------------------------ tier 2
+  - id: q35
+    tier: 2
+    model: qwen3.5-9b
+    needs: [q8_ref, nllb]
+    est_hours: 4.8
+    tasks: &pair_tasks
+      - {name: lid, type: lid_probe, langs: ["@all"], flores_langs: ["@core", eng]}
+      - {name: comprehension, type: comprehension_probe, langs: ["@core", fra]}
+      - {name: native_off, type: generate, langs: ["@core", "@refs"], mode: "off", samples: 4}
+      - {name: native_b50, type: generate, langs: ["@core", "@refs"], mode: budget, budget: B50}
+      - {name: native_full, type: generate, langs: ["@core", "@refs"], mode: budget, budget: full}
+      - {name: nllb_off, type: generate, langs: ["@core"], condition: nllb, mode: "off", samples: 4}
+      - {name: nllb_b50, type: generate, langs: ["@core"], condition: nllb, mode: budget, budget: B50}
+
+  - id: sunflower
+    tier: 2
+    model: sunflower-qwen3.5-9b
+    needs: [q8_ref, nllb]
+    est_hours: 4.8
+    tasks: *pair_tasks
+
+  # ------------------------------------------------------------------ tier 3: size sweep
+  - id: q1_7b
+    tier: 3
+    model: qwen3-1.7b
+    needs: [q8_ref]
+    est_hours: 0.5
+    tasks: &size_tasks
+      - {name: lid, type: lid_probe, langs: ["@all"]}
+      - {name: comprehension, type: comprehension_probe, langs: ["@core", fra]}
+      - {name: native_off, type: generate, langs: ["@core", eng], mode: "off", samples: 4}
+      - {name: native_b50, type: generate, langs: ["@core", eng], mode: budget, budget: B50}
+
+  - id: q4b
+    tier: 3
+    model: qwen3-4b
+    needs: [q8_ref]
+    est_hours: 0.8
+    tasks: *size_tasks
+
+  - id: q14b
+    tier: 3
+    model: qwen3-14b
+    needs: [q8_ref]
+    est_hours: 2.0
+    tasks: *size_tasks
+
+  - id: q32b
+    tier: 3
+    model: qwen3-32b
+    gpus: 2
+    est_hours: 1.5
+    tasks:
+      - {name: lid, type: lid_probe, langs: ["@all"]}
+      - {name: comprehension, type: comprehension_probe, langs: ["@core", fra]}
+      - {name: native_off, type: generate, langs: ["@core", eng], mode: "off", samples: 4}
+
+  # ------------------------------------------------------------------ tier 4: extensions
+  - id: q8_tags_full
+    tier: 4
+    model: qwen3-8b
+    needs: [q8_native]
+    est_hours: 3.5
+    tasks:
+      - {name: tag_correct_full, type: generate, langs: ["@core"], condition: tag_correct, mode: budget, budget: full}
+      - {name: tag_placebo_full, type: generate, langs: ["@core"], condition: tag_placebo, mode: budget, budget: full}
+
+  - id: q8_extra
+    tier: 4
+    model: qwen3-8b
+    needs: [q8_ref]
+    est_hours: 1.5
+    tasks:
+      - {name: native_off_extra, type: generate, langs: ["@african_extra"], mode: "off", samples: 4}
+      - {name: native_b50_extra, type: generate, langs: ["@african_extra"], mode: budget, budget: B50}
+
+  - id: q32b_b50
+    tier: 4
+    model: qwen3-32b
+    gpus: 2
+    needs: [q8_ref, q32b]
+    est_hours: 1.0
+    tasks:
+      - {name: native_b50, type: generate, langs: ["@core", eng], mode: budget, budget: B50}
+
+  - id: q32b_full_subset
+    tier: 4
+    model: qwen3-32b
+    gpus: 2
+    needs: [q32b_b50]
+    est_hours: 1.7
+    tasks:
+      - {name: native_full_first100, type: generate, langs: ["@core", eng], mode: budget, budget: full, first: 100}

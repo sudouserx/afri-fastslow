@@ -1,8 +1,0 @@
-# Laptop / CPU only: tests, mock runs, analysis, tokenizer fertility. No vLLM.
-datasets>=2.19
-transformers>=4.51
-sentencepiece
-numpy
-pandas
-matplotlib
-pytest

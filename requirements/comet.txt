@@ -1,0 +1,6 @@
+# COMET-22 scoring, kept in its own environment because unbabel-comet pins torch and numpy.
+unbabel-comet>=2.2
+datasets>=3.0
+pyyaml
+sacrebleu>=2.4
+pandas

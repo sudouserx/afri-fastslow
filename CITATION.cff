@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "afri-fastslow: comprehension and test-time thinking in African-language mathematical reasoning"
+type: software
+authors:
+  - family-names: Wudu
+    given-names: Ebrahim
+license: Apache-2.0
+repository-code: "https://github.com/sudouserx/afri-fastslow"
+version: 1.0.0
+date-released: 2026-12-20
+keywords:
+  - multilingual reasoning
+  - African languages
+  - test-time compute
+  - language models

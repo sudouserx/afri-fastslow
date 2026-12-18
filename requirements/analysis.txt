@@ -1,0 +1,13 @@
+# Analysis environment (CPU).
+pandas>=2.0
+numpy>=1.26
+scipy>=1.11
+statsmodels>=0.14
+scikit-learn>=1.4
+matplotlib>=3.8
+sacrebleu>=2.4
+fasttext-wheel>=0.9.2
+huggingface_hub>=0.34
+datasets>=3.0
+pyyaml
+pytest

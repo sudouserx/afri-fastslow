@@ -1,128 +1,196 @@
-# Who gets to think slowly? A one-day fast/slow test on African languages
+# afri-fastslow
 
-This is a smoke test for the Deep Learning Indaba 2027 submission. One open model
-with a thinking on/off switch (default **Qwen3-8B**) answers every AfriMGSM test
-question (250 per language) three ways:
+Code for the experiments on **comprehension and test-time thinking in African-language
+mathematical reasoning**. The study asks when extended reasoning ("thinking") helps a
+language model solve grade-school math problems written in African languages, and whether
+the benefit depends on how well the model understands the question in the first place.
 
-| Mode | Thinking | Samples | Why |
-|---|---|---|---|
-| `fast` | off | 1 (greedy) | the System 1 answer; its log-prob is a free router signal |
-| `fast_samples` | off | 5 | self-consistency agreement: a second router signal, plus a maj@5 baseline |
-| `slow` | on | 1 | the System 2 answer |
+All measurements are automatic. The pipeline generates every answer, probe and translation
+on GPUs in one scheduled session. It then scores the outputs and runs the statistical tests
+on CPU.
 
-The analysis answers three questions:
+## Hypotheses
 
-- **RQ1:** Does thinking help equally in every language? This uses a paired difference-in-differences against English, which works because AfriMGSM items are parallel translations.
-- **RQ2:** Are router confidence signals (log-prob, agreement) equally reliable across languages? A router tuned on English is applied unchanged to the other languages.
-- **RQ3:** What does thinking cost per language, in tokens and in dollars on the rented GPU?
+The confirmatory tests are fixed in `configs/experiment.yaml` (`analysis:`) and
+implemented in `fastslow/analysis/hypotheses.py`.
 
-Default languages: English, Amharic, Oromo, Hausa, Swahili, Yoruba. Amharic (Ge'ez
-script) and Oromo (Latin script) give an Ethiopian contrast in script and
-tokenizer cost. Use `LANGS=all` to run all 19.
+| | Hypothesis | Test |
+|---|---|---|
+| **H1** | The thinking gain is larger for questions the model comprehends better. | Logistic regression of correctness on thinking level × item comprehension (chrF++ of the model's own English translation, z-scored within language), language fixed effects, standard errors clustered by item. |
+| **H2** | Giving the model an English translation of the question increases the gain from thinking. | Difference-in-differences of the thinking gain, NLLB-translated input vs native input, pooled over Amharic, Oromo, Hausa and Yoruba. Two-level bootstrap stratified by language. |
+| **H3** | Naming the language of the question helps only where the model misidentifies it. | Correct language tag vs a placebo sentence of the same form, per language. One-sided test where forced-choice identification accuracy is below 50%, with Holm correction across those languages. Elsewhere, an equivalence test (TOST, ±5 points). |
+| **H4** | Training on African languages raises comprehension and the native-input thinking gain, and the advantage shrinks on translated input. | Qwen3.5-9B vs Sunflower-Qwen3.5-9B (the same base after African-language training), paired by item. |
 
-## 1. Which GPU to rent (from the AGH Cloud offers)
+The size sweep, prompt-format sensitivity, orthography, numbers-only and shuffled-word
+floors, language-identification confusions and an offline router between thinking and
+translation are exploratory.
 
-| Purpose | Offer | Price | Notes |
-|---|---|---|---|
-| Debug the pipeline (optional) | 1x A4000 16 GB, oslo-norway-1 | $0.22/h | Use `MODEL=Qwen/Qwen3-4B` with the small-context flags below |
-| **Main run (recommended)** | **1x RTX6000Ada 48 GB, kansascity-usa-1** | **$1.08/h** | Qwen3-8B in bf16 with plenty of room for long thinking traces |
-| Backup if the above is taken | 1x L40 48 GB, desmoines-usa-1 | $1.30/h | Same class of card |
-| Optional scale-up to 32B | 2x A6000 96 GB, wichita / desmoines | $1.54/h | `MODEL=Qwen/Qwen3-32B TP=2 GPU_PRICE=1.5434` |
+## Design
 
-Skip the 8x A100 / 8x RTX5090 offers; this experiment doesn't need them.
-A 24 GB card (1x RTX6000, $1.00/h) works for 8B, but leaves little memory for
-long traces, so it runs slower.
+**Data.** AfriMGSM (`masakhane/afrimgsm`, test split): 250 grade-school math problems,
+human-translated from English MGSM into 17 African languages and French, plus the
+English originals. Items are parallel across
+languages. Core languages: Amharic, Oromo, Hausa, Swahili and Yoruba, which span two
+families (Afro-Asiatic, Niger-Congo) and five branches. FLORES+ sentences provide a
+language-identification control on text unrelated to math.
 
-**Time and cost (estimate):** for 6 languages × 250 questions on the
-RTX6000Ada, expect roughly **1–2 hours, about $1.50–3**. Thinking traces in
-low-resource languages may be longer than this guess. The smoke test prints a
-projection for the full run from measured speed, so check it before you leave
-the run going.
+**Models.**
 
-## 2. Run it on the GPU VM
+| Id | Repository | Role |
+|---|---|---|
+| `qwen3-8b` | `Qwen/Qwen3-8B` | main model (all conditions) |
+| `qwen3-1.7b`, `qwen3-4b`, `qwen3-14b`, `qwen3-32b` | `Qwen/Qwen3-*` | size sweep |
+| `qwen3.5-9b` | `Qwen/Qwen3.5-9B` | multilingual base of the pair (H4) |
+| `sunflower-qwen3.5-9b` | `Sunbird/Sunflower-Qwen3.5-9B` | the same base after African-language training (H4) |
+| — | `facebook/nllb-200-3.3B` | machine translation into English |
 
-```bash
-git clone https://github.com/sudouserx/afri-fastslow.git && cd afri-fastslow
-bash scripts/setup.sh          # venv + vLLM + GPU check + tests (~5 min)
-tmux new -s exp                # so the run survives an SSH disconnect
-bash scripts/run_all.sh        # smoke test -> full run -> analysis -> results-qwen3-8b.tgz
-```
+Revisions are pinned in `configs/models.lock.yaml` (`python -m fastslow pin-models`).
 
-Detach from tmux with `Ctrl-b d` and reattach with `tmux attach -t exp`. If
-tmux isn't installed: `nohup bash scripts/run_all.sh > run.log 2>&1 &`.
+**Thinking levels.** *Off*: the chat template's thinking switch is disabled, and four
+answers are sampled per item. *Budget forcing* (Muennighoff et al., 2025): the model
+reasons until it closes its reasoning block or reaches a token budget. At the budget, the
+block is closed for it and the answer is generated in a second pass. Budgets:
 
-The run **resumes**: if it stops, run the same command again and finished
-questions are skipped.
+* **B50**: the median length of the main model's complete English reasoning traces,
+  measured in the same session and rounded to 64 tokens.
+* **full**: 12,288 tokens.
 
-**Getting results back to your laptop:** use
-`scp user@vm:~/afri-fastslow/results-qwen3-8b.tgz .`, or commit
-`results/qwen3-8b/analysis/` from the VM. Stop the VM when you're done; billing is hourly.
+**Input conditions** (`fastslow/conditions.py`).
 
-### Debug run on the cheap A4000 (optional)
-
-```bash
-MODEL=Qwen/Qwen3-4B TAG=debug-4b \
-EXTRA="--limit 10 --max_model_len 8192 --max_tokens_slow 6144" SMOKE=0 \
-bash scripts/run_all.sh
-```
-
-### Other models
-
-Any model whose chat template accepts `enable_thinking` works. The runner warns
-if the switch is ignored. A second model size, e.g. `MODEL=Qwen/Qwen3-14B` on
-the same RTX6000Ada, makes the paper much stronger: it shows whether the gaps
-you find hold up as the model grows.
-
-## 3. What you get (`results/<tag>/analysis/`)
-
-- `REPORT.md`: auto-generated headlines plus all tables. **Start here.**
-- `per_language.csv`: fast/slow accuracy, Δ with 95% bootstrap CI, Δ minus English Δ with CI, items fixed or broken by thinking, McNemar p, token costs, truncation, tokenizer fertility, $ per 1k questions.
-- `router.csv`: AUROC and calibration (ECE) of each router signal, plus escalation rate, error recall and accuracy recovered under an English-tuned threshold.
-- `per_item.csv`: one row per (language, question) for error analysis.
-- `fig1_accuracy.png`, `fig2_tokens.png`, `fig3_routing.png`, `fig4_fertility.png`.
-- `generations/*.jsonl` (one level up) holds every raw output, including thinking traces.
-
-## 4. How to read it (go / no-go for the abstract)
-
-| If you see… | Lead the paper with… |
+| Condition | Question shown to the model |
 |---|---|
-| Δ minus English Δ has a CI excluding 0 for ≥1 language, or slow *breaks* many fast-correct answers in some language | **RQ1:** "thinking does not help equally" / overthinking in low-resource languages |
-| Thinking costs ≥1.5× more tokens in some language for a similar or smaller gain | **RQ3:** the "token tax" on thinking |
-| Error recall or AUROC of the English-tuned router drops in some language | **RQ2:** routing equity (routers under-escalate in low-resource languages) |
-| All flat | Still reportable. Add a second model or all 19 languages before deciding. |
+| `native` | the AfriMGSM question |
+| `tag_correct` / `tag_placebo` / `tag_wrong` | the question preceded by "The following question is written in {language}." / "…in a natural language." / the language the model most often confuses it with |
+| `nllb` | NLLB-200 translation into English |
+| `selftrans` | the model's own English translation (from the comprehension probe) |
+| `numbers` | only the numbers of the question, in order |
+| `shuffled` | the question's words in a fixed random order |
+| `orthography` | Yoruba without tone marks; Hausa with plain letters in place of hooked letters |
 
-Before trusting a number, read 5–10 raw generations per language. Check that the
-`\boxed{}` answer was parsed correctly and whether truncated traces are stuck in
-repetition loops. Another quick follow-up: which language does the model think in
-for Amharic questions? (Run language ID on the traces in `generations/slow.jsonl`.)
+**Probes** (`fastslow/probes.py`), both with thinking off and greedy decoding:
 
-## 5. On your laptop (no GPU)
+* **Comprehension**: the model translates the question into English. The translation is
+  scored against the human English MGSM question with chrF++, COMET-22 and number transfer.
+* **Identification**: the model picks the language from 23 options. The pick is scored
+  from the next-token probabilities of the option letters, and the option order is shuffled
+  per item. A free-text answer is also recorded.
+
+**Automatic data checks** (`fastslow/checks.py`) flag items whose language (GlotLID),
+numbers or length disagree with the English original. Results are reported with and
+without flagged items.
+
+## Repository layout
+
+```
+configs/
+  experiment.yaml       jobs, conditions, language groups, derived values, analysis settings
+  models.yaml           model repositories and decoding parameters
+fastslow/
+  session.py            multi-GPU scheduler: dependencies, priorities, resume, periodic upload
+  tasks.py              job runner: generation, probes, translation, derived budgets and tags
+  generation.py         thinking off and two-pass budget forcing
+  probes.py             comprehension and identification probes
+  conditions.py         input transformations
+  backends/             vLLM (GPU), Transformers (CPU dry run), deterministic mock (tests)
+  metrics.py checks.py  chrF++, number transfer, COMET-22; data-quality flags
+  analysis/             hypothesis tests, exploratory analyses, router, tables, figures
+scripts/                environment setup and the one-command session
+tests/                  unit tests and an end-to-end run on synthetic fixtures
+```
+
+## Reproducing the results
+
+### 1. Generation (GPU)
+
+The full configuration is designed to run in one session on two 48 GB GPUs, taking about a
+day. Jobs with `gpus: 2` (Qwen3-32B, tensor-parallel) need two GPUs; the others use one each.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-cpu.txt
-pytest                                                   # parser, stats, mock end-to-end
-python run_experiment.py --backend mock --dataset_path tests/fixtures/afrimgsm --out_dir results/mock
-python analyze.py --run_dir results/mock                 # shows the report format (numbers are fake)
-python fertility.py                                      # tokenizer cost per language, 5 tokenizers
+export HF_TOKEN=...                    # FLORES+ is gated: accept its terms on the Hub first
+bash scripts/setup_gpu.sh              # environment, vLLM for the installed driver, model downloads
+SYNC_REPO=<user>/afri-fastslow-results bash scripts/run_session.sh
 ```
 
-## Troubleshooting
+`run_session.sh` first runs every job on three items per language (`--smoke`), which checks
+chat templates, answer parsing, identification scoring and memory. It then runs the full
+session, excluding any model that failed the smoke check. The scheduler:
 
-- **CUDA out of memory:** lower `--gpu_mem 0.85`, or reduce `--max_model_len` together with `--max_tokens_slow` (keep at least 1024 tokens of gap between them). Pass these through `EXTRA="..."`.
-- **Many truncated slow answers** (REPORT warns above 2%): raise `--max_tokens_slow` and `--max_model_len` together, e.g. `EXTRA="--max_tokens_slow 24576 --max_model_len 28672"`. Qwen3-8B supports 32k context.
-- **vLLM / driver mismatch** (`CUDA driver version is insufficient`): `setup.sh` reads the driver's CUDA version from `nvidia-smi`. It installs the latest vLLM on CUDA 13 drivers and `vllm==0.11.0` (CUDA 12.8) on older ones. To force a version: `VLLM_SPEC="vllm==0.11.0" bash scripts/setup.sh`.
-- **Slow model download:** the files land in `.hf_cache/`. Qwen3-8B is about 16 GB.
+* runs jobs in dependency order on free GPUs, by tier;
+* writes results after every chunk and resumes interrupted tasks exactly, so a rerun of the
+  same command continues where it stopped;
+* with `--max-hours`, does not start jobs projected to finish after the limit;
+* with `--sync-repo`, uploads `results/` to a private Hugging Face dataset every 30 minutes
+  and at the end.
 
-## Files
+Individual commands:
+
+```bash
+python -m fastslow session --config configs/experiment.yaml --gpus 0,1 [--smoke] [--max-hours H]
+python -m fastslow smoke-check --results results/smoke
+python -m fastslow comet --results results/main          # COMET-22 (separate environment, GPU recommended)
+```
+
+### 2. Analysis (CPU)
+
+```bash
+bash scripts/setup_analysis.sh
+source .venv-analysis/bin/activate
+python -m fastslow check-data
+python -m fastslow analyze --results results/main --out outputs/main
+```
+
+This writes `outputs/main/RESULTS.md` (summary of all tests), `results.json` (every
+estimate, interval and p-value), `tables/` (CSV and LaTeX) and `figures/` (PDF and PNG).
+
+### 3. Checks without a GPU
+
+```bash
+pip install -e ".[analysis,dev]"
+pytest                                               # unit tests + full session on synthetic data (mock backend)
+pip install torch transformers sentencepiece
+python -m fastslow dry-run --model Qwen/Qwen3-0.6B   # every job on CPU with a small real model and NLLB-600M
+```
+
+The end-to-end test runs the real `configs/experiment.yaml` with a deterministic mock
+model on synthetic fixtures. It covers scheduling, derived budgets and tags, resume after
+interruption, and the complete analysis. The mock's accuracies are synthetic and mean nothing.
+
+## Results layout
 
 ```
-run_experiment.py   generation (vLLM or mock), resumable JSONL output
-analyze.py          tables, figures, REPORT.md (CPU)
-fertility.py        tokenizer cost across tokenizers (CPU)
-fastslow/           data loading, prompts, answer parsing, backends, stats
-scripts/            setup.sh, run_all.sh
-tests/              pytest + a small synthetic AfriMGSM-format fixture
+results/main/
+  <model>/<task>.jsonl     one row per generation, probe output or translation
+  nllb/forward.jsonl       NLLB translations (and roundtrip.jsonl)
+  derived/budgets.json     B50 and the data it was computed from
+  derived/wrong_tags.json  wrong-language tag per language and the rule that chose it
+  metrics/comet.jsonl      COMET-22 scores
+  checks/data_flags.jsonl  automatic item checks
+  _jobs/<job>.json         status, timings, revision and thinking-switch check per job
+  _session/                manifest (versions, GPUs, commit), event log, logs, smoke report
 ```
 
-Data: [AfriMGSM](https://huggingface.co/datasets/masakhane/afrimgsm) (Apache-2.0), part of IrokoBench.
+Generation rows record the prompt condition, format, thinking level, budget, sample index,
+parsed answer, parse method, correctness and token counts. They also record whether the
+reasoning was cut at the budget, whether the answer was truncated, the mean answer
+log-probability where requested, and the full output text.
+
+## Reproducibility
+
+* Seeds are derived from the config seed and the item, sample and pass, so every
+  generation is reproducible given the same hardware and library versions.
+* Model and NLLB revisions are pinned; library versions, GPU types and the git commit are
+  written to `_session/manifest.json`.
+* Decoding follows the Qwen3 model card (thinking: T 0.6, top-p 0.95, top-k 20; off:
+  T 0.7, top-p 0.8, top-k 20), held constant across models.
+* Derived values (B50, wrong-language tags) are computed by rule from earlier outputs and
+  stored with their inputs.
+
+## Licenses
+
+Code: Apache-2.0. AfriMGSM: Apache-2.0. FLORES+: CC BY-SA 4.0. Qwen3 and Qwen3.5 models:
+Apache-2.0. NLLB-200: CC BY-NC 4.0. COMET-22 (`Unbabel/wmt22-comet-da`): Apache-2.0.
+GlotLID: Apache-2.0. Sunflower: see its model card.
+
+## Citation
+
+See `CITATION.cff`.
