@@ -1,0 +1,104 @@
+[session] start job=nllb gpus=0 tier=1
+[session] start job=q8_ref gpus=1 tier=1
+[session] finish job=nllb status=done seconds=175.0
+[session] finish job=q8_ref status=done seconds=311.3
+[session] start job=q8_native gpus=0 tier=1
+[session] start job=q8_translated gpus=1 tier=1
+[session] finish job=q8_translated status=done seconds=341.5
+[session] start job=q35 gpus=1 tier=2
+[session] finish job=q8_native status=done seconds=1114.7
+[session] start job=sunflower gpus=0 tier=2
+[session] finish job=q35 status=done seconds=827.1
+[session] start job=q1_7b gpus=1 tier=3
+[session] finish job=q1_7b status=done seconds=142.9
+[session] start job=q4b gpus=1 tier=3
+[session] finish job=q4b status=done seconds=179.4
+[session] start job=q14b gpus=1 tier=3
+[session] finish job=sunflower status=done seconds=555.7
+[session] finish job=q14b status=done seconds=278.6
+[session] start job=q32b gpus=0,1 tier=3
+[session] finish job=q32b status=done seconds=395.7
+[session] start job=q8_tags_full gpus=0 tier=4
+[session] start job=q8_extra gpus=1 tier=4
+[session] finish job=q8_extra status=done seconds=192.4
+[session] finish job=q8_tags_full status=done seconds=605.7
+[session] start job=q32b_b50 gpus=1,0 tier=4
+[session] finish job=q32b_b50 status=done seconds=159.3
+[session] start job=q32b_full_subset gpus=1,0 tier=4
+[session] finish job=q32b_full_subset status=done seconds=546.6
+
+=== Session summary ===
+  tier 1  nllb                   done     
+  tier 1  q8_ref                 done     
+  tier 1  q8_native              done     
+  tier 1  q8_translated          done     
+  tier 2  q35                    done     
+  tier 2  sunflower              done     
+  tier 3  q1_7b                  done     
+  tier 3  q4b                    done     
+  tier 3  q14b                   done     
+  tier 3  q32b                   done     
+  tier 4  q8_tags_full           done     
+  tier 4  q8_extra               done     
+  tier 4  q32b_b50               done     
+  tier 4  q32b_full_subset       done     
+  elapsed: 1.09 h
+Results are in results/smoke.
+
+=== Smoke test ===
+  nllb                 PASS
+  qwen3-1.7b           PASS
+  qwen3-14b            PASS
+  qwen3-32b            PASS
+  qwen3-4b             PASS
+  qwen3-8b             PASS
+  qwen3.5-9b           PASS
+  sunflower-qwen3.5-9b PASS
+Smoke check: failing models = none
+Excluding models that failed the smoke test: none
+[session] start job=nllb gpus=0 tier=1
+[session] start job=q8_ref gpus=1 tier=1
+[session] finish job=q8_ref status=done seconds=1850.6
+[session] start job=q8_native gpus=1 tier=1
+[session] finish job=nllb status=done seconds=2693.9
+[session] start job=q8_translated gpus=0 tier=1
+[session] finish job=q8_translated status=done seconds=9380.7
+[session] start job=q35 gpus=0 tier=2
+[session] finish job=q35 status=done seconds=16703.0
+[session] start job=sunflower gpus=0 tier=2
+[session] finish job=q8_native status=done seconds=32509.2
+[session] start job=q1_7b gpus=1 tier=3
+[session] finish job=q1_7b status=done seconds=1369.1
+[session] start job=q4b gpus=1 tier=3
+[session] finish job=sunflower status=done seconds=7544.5
+[session] start job=q14b gpus=0 tier=3
+[session] finish job=q4b status=done seconds=2389.1
+[session] finish job=q14b status=done seconds=4691.6
+[session] start job=q32b gpus=1,0 tier=3
+[session] finish job=q32b status=done seconds=4941.9
+[session] start job=q8_tags_full gpus=1 tier=4
+[session] start job=q8_extra gpus=0 tier=4
+[session] finish job=q8_extra status=done seconds=6665.9
+[session] finish job=q8_tags_full status=done seconds=17851.9
+[session] start job=q32b_b50 gpus=0,1 tier=4
+[session] finish job=q32b_b50 status=done seconds=5273.3
+[session] start job=q32b_full_subset gpus=0,1 tier=4
+[session] finish job=q32b_full_subset status=done seconds=6808.6
+
+=== Session summary ===
+  tier 1  nllb                   done     
+  tier 1  q8_ref                 done     
+  tier 1  q8_native              done     
+  tier 1  q8_translated          done     
+  tier 2  q35                    done     
+  tier 2  sunflower              done     
+  tier 3  q1_7b                  done     
+  tier 3  q4b                    done     
+  tier 3  q14b                   done     
+  tier 3  q32b                   done     
+  tier 4  q8_tags_full           done     
+  tier 4  q8_extra               done     
+  tier 4  q32b_b50               done     
+  tier 4  q32b_full_subset       done     
+  elapsed: 21.14 h
+Final upload complete (sudouserx/afri-fastslow-results). Results are safe; the machine can be stopped.

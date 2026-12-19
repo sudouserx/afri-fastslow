@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/shadeform/afri-fastslow/fastslow/__main__.py", line 236, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/shadeform/afri-fastslow/fastslow/__main__.py", line 232, in main
+    return args.fn(args)
+           ^^^^^^^^^^^^^
+  File "/home/shadeform/afri-fastslow/fastslow/__main__.py", line 124, in cmd_comet
+    sources = {l: {it["id"]: it for it in data.load_items(cfg.dataset, l)} for l in langs}
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shadeform/afri-fastslow/fastslow/__main__.py", line 124, in <dictcomp>
+    sources = {l: {it["id"]: it for it in data.load_items(cfg.dataset, l)} for l in langs}
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shadeform/afri-fastslow/fastslow/data.py", line 46, in load_items
+    rows = _load_rows(dataset["name"], dataset.get("split", "test"), lang, dataset.get("local_path"))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shadeform/afri-fastslow/fastslow/data.py", line 36, in _load_rows
+    from datasets import load_dataset
+  File "/home/shadeform/afri-fastslow/.venv-comet/lib/python3.11/site-packages/datasets/__init__.py", line 17, in <module>
+    from .arrow_dataset import Column, Dataset
+  File "/home/shadeform/afri-fastslow/.venv-comet/lib/python3.11/site-packages/datasets/arrow_dataset.py", line 59, in <module>
+    import pyarrow as pa
+  File "/home/shadeform/afri-fastslow/.venv-comet/lib/python3.11/site-packages/pyarrow/__init__.py", line 59, in <module>
+    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,
+  File "pyarrow/lib.pyx", line 42, in init pyarrow.lib
+ImportError: pyarrow requires NumPy 2.0 or newer, found 1.26.4

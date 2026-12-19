@@ -1,0 +1,13 @@
+level,condition,lang,accuracy
+off,native,hau,0.051
+off,native,yor,0.051
+off,orthography,hau,0.052
+off,orthography,yor,0.068
+B50,native,hau,0.096
+B50,native,yor,0.068
+B50,orthography,hau,0.068
+B50,orthography,yor,0.068
+full,native,hau,0.06
+full,native,yor,0.092
+full,orthography,hau,0.048
+full,orthography,yor,0.064

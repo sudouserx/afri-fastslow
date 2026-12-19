@@ -1,0 +1,93 @@
+downloading uv 0.14.0 x86_64-unknown-linux-gnu
+installing to /home/shadeform/.local/bin
+  uv
+  uvx
+everything's installed!
+CUDA driver major version: 13 -> installing vllm
+Checked 10 packages in 212ms
+Resolved 1 package in 3ms
+   Building fastslow @ file:///home/shadeform/afri-fastslow
+      Built fastslow @ file:///home/shadeform/afri-fastslow
+Prepared 1 package in 1.02s
+Uninstalled 1 package in 1ms
+Installed 1 package in 4ms
+ ~ fastslow==1.0.0 (from file:///home/shadeform/afri-fastslow)
+torch 2.14.0+cu130, CUDA available: True, GPUs: 2
+vllm 0.35.0
+/home/shadeform/afri-fastslow/.venv/lib/python3.12/site-packages/huggingface_hub/constants.py:304: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
+qwen3-1.7b               Qwen/Qwen3-1.7B @ 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
+qwen3-4b                 Qwen/Qwen3-4B @ 1cfa9a7208912126459214e8b04321603b3df60c
+qwen3-8b                 Qwen/Qwen3-8B @ b968826d9c46dd6066d109eabc6255188de91218
+qwen3-14b                Qwen/Qwen3-14B @ 40c069824f4251a91eefaf281ebe4c544efd3e18
+qwen3-32b                Qwen/Qwen3-32B @ 9216db5781bf21249d130ec9da846c4624c16137
+qwen3.5-9b               Qwen/Qwen3.5-9B @ c202236235762e1c871ad0ccb60c8ee5ba337b9a
+sunflower-qwen3.5-9b     Sunbird/Sunflower-Qwen3.5-9B @ 3d2cf2c07c792dcfd931f5875fd07b44361609bf
+Wrote configs/models.lock.yaml
+/home/shadeform/afri-fastslow/.venv/lib/python3.12/site-packages/huggingface_hub/constants.py:304: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s][A
+
+Fetching 12 files:   0%|          | 0/12 [00:00<?, ?it/s][A[A
+
+
+Fetching 15 files:   0%|          | 0/15 [00:00<?, ?it/s][A[A[AFetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 438.63it/s]
+Fetching 24 files:   0%|          | 0/24 [00:00<?, ?it/s]Fetching 12 files: 100%|██████████| 12/12 [00:00<00:00, 345.37it/s]
+Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 234.61it/s]
+downloaded Qwen/Qwen3-1.7B
+downloaded Qwen/Qwen3-4B
+downloaded Qwen/Qwen3-8B
+
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s][AFetching 15 files: 100%|██████████| 15/15 [00:00<00:00, 244.18it/s]
+downloaded Qwen/Qwen3-14B
+
+
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s][A[AFetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 334.26it/s]
+Fetching 24 files: 100%|██████████| 24/24 [00:00<00:00, 412.14it/s]
+Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 655.12it/s]
+downloaded Qwen/Qwen3-32B
+downloaded Qwen/Qwen3.5-9B
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  12%|█▎        | 1/8 [00:00<00:00,  8.28it/s]Fetching 8 files:  88%|████████▊ | 7/8 [00:01<00:00,  6.58it/s]Fetching 8 files: 100%|██████████| 8/8 [02:00<00:00, 21.16s/it]Fetching 8 files: 100%|██████████| 8/8 [02:00<00:00, 15.09s/it]
+downloaded Sunbird/Sunflower-Qwen3.5-9B
+downloaded facebook/nllb-200-3.3B
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 194.83 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 38427.68 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2138.72 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 76232.35 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 1810.33 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 53894.74 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 1731.31 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 77655.04 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 1854.86 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 55176.59 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2597.29 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 75247.65 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2292.60 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 76863.80 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 1106.75 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 73158.17 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2295.73 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 75786.07 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2519.29 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 78234.43 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2668.98 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 80141.85 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2591.08 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 80019.54 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2617.15 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 78409.93 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2594.08 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 77431.40 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2598.90 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 74114.79 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2704.26 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 73342.38 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2652.10 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 80914.89 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2282.93 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 73760.27 examples/s]
+Generating train split:   0%|          | 0/8 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 8/8 [00:00<00:00, 2503.13 examples/s]
+Generating test split:   0%|          | 0/250 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 250/250 [00:00<00:00, 77845.29 examples/s]
+AfriMGSM cached
+Setup complete. Activate with: source .venv/bin/activate
